@@ -1,0 +1,38 @@
+# Virtual environment
+env/
+venv/
+.venv/
+
+# Training data
+data/
+
+# Anomalib library (external)
+anomalib/
+
+# Claude settings
+.claude/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+
+# Trained models
+trained_model/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Local config
+.env

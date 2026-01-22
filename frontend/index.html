@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SCRUM Validator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+  <div class="card">
+    <h1>SCRUM Validator</h1>
+
+    <!-- Tab Navigation -->
+    <div class="tabs">
+      <button id="tab-check" class="tab active" onclick="switchTab('check')">Check</button>
+      <button id="tab-train" class="tab" onclick="switchTab('train')">Train</button>
+    </div>
+
+    <!-- Check Mode Content -->
+    <div id="content-check" class="tab-content" style="display: block;">
+      <p class="subtitle">Select a model and upload 6 images for validation</p>
+
+      <div class="form-group">
+        <label for="model-select">Model</label>
+        <select id="model-select">
+          <option value="">Loading models...</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="images">Images (6 required)</label>
+        <input id="images" type="file" multiple accept="image/*" />
+      </div>
+
+      <button id="validate-btn" onclick="submitImages()">Validate</button>
+
+      <div id="loading" class="loading" style="display:none;">
+        <div class="spinner"></div>
+        <span>Processing images...</span>
+      </div>
+
+      <div id="result" class="result">
+        <div id="icon" class="icon"></div>
+        <div id="message"></div>
+        <div id="score" class="score"></div>
+      </div>
+    </div>
+
+    <!-- Train Mode Content -->
+    <div id="content-train" class="tab-content" style="display: none;">
+      <p class="subtitle">Train a new anomaly detection model</p>
+
+      <div class="form-group">
+        <label for="model-name">Model Name</label>
+        <input id="model-name" type="text" placeholder="e.g., widget_assembly" />
+      </div>
+
+      <div class="form-group">
+        <label for="image-folder">Image Folder Path</label>
+        <input id="image-folder" type="text" placeholder="e.g., C:/data/good_parts" />
+      </div>
+
+      <button id="train-btn" onclick="startTraining()">Start Training</button>
+
+      <div id="train-status" class="train-status" style="display:none;">
+        <div class="status-header">
+          <div class="spinner small"></div>
+          <span id="train-status-text">Initializing...</span>
+        </div>
+        <div id="train-error" class="error" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+
+</body>
+</html>
