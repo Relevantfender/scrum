@@ -17,8 +17,8 @@ from anomalib.engine import Engine
 from anomalib.models import Padim
 
 MODELS_ROOT = Path(__file__).parent.parent / "trained_model"
-IMAGE_SIZE = 256
-BATCH_SIZE = 16
+IMAGE_SIZE = 512           # Increased from 256 for better detail preservation
+BATCH_SIZE = 8             # Reduced due to larger image size and backbone
 
 
 class TrainingStatus(str, Enum):
@@ -91,11 +91,21 @@ class TrainingManager:
         if not image_folder_path.is_dir():
             raise ValueError(f"'{image_folder}' is not a directory")
 
-        # Check for images
+        # Check for images - support both direct folder and folder with good/bad subfolders
         image_extensions = {".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tiff"}
-        images = [f for f in image_folder_path.iterdir() if f.suffix.lower() in image_extensions]
-        if not images:
-            raise ValueError(f"No images found in '{image_folder}'")
+
+        # First check if there's a "good" subfolder
+        good_subfolder = image_folder_path / "good"
+        if good_subfolder.exists() and good_subfolder.is_dir():
+            # User provided parent folder containing good/ subfolder
+            images = [f for f in good_subfolder.iterdir() if f.suffix.lower() in image_extensions]
+            if not images:
+                raise ValueError(f"No images found in '{good_subfolder}'")
+        else:
+            # User provided the folder containing images directly
+            images = [f for f in image_folder_path.iterdir() if f.suffix.lower() in image_extensions]
+            if not images:
+                raise ValueError(f"No images found in '{image_folder}'")
 
         # Create task
         task_id = str(uuid.uuid4())[:8]
@@ -164,22 +174,43 @@ class TrainingManager:
 
             # Create datamodule
             # Anomalib Folder expects a root with a subdirectory for normal images
-            # We'll create a temporary structure or use the folder directly
             image_folder_path = Path(task.image_folder)
 
             augmentations = Compose([
                 Resize((IMAGE_SIZE, IMAGE_SIZE)),
             ])
 
-            # Use the parent of image_folder as root, and folder name as normal_dir
-            data_root = image_folder_path.parent
-            normal_dir = image_folder_path.name
+            # Determine folder structure - user may provide parent folder or good folder directly
+            good_subfolder = image_folder_path / "good"
+            if good_subfolder.exists() and good_subfolder.is_dir():
+                # User provided parent folder (e.g., data/) containing good/ and optionally bad/
+                data_root = image_folder_path
+                normal_dir = "good"
+            else:
+                # User provided the good folder directly (e.g., data/good/)
+                data_root = image_folder_path.parent
+                normal_dir = image_folder_path.name
+
+            # Check for "bad" folder for calibration
+            bad_folder = data_root / "bad"
+            image_extensions = ("*.jpg", "*.jpeg", "*.png", "*.JPG", "*.JPEG", "*.PNG")
+            has_bad_images = bad_folder.exists() and any(
+                f for ext in image_extensions for f in bad_folder.glob(ext)
+            )
+
+            if has_bad_images:
+                abnormal_dir = "bad"
+                self._update_task(task_id, progress="Found bad images for calibration...")
+                print(f"Found bad images in {bad_folder} - will use for threshold calibration")
+            else:
+                abnormal_dir = None
+                print(f"No bad folder found at {bad_folder} - training without calibration")
 
             datamodule = Folder(
                 name=task.model_name,
                 root=data_root,
                 normal_dir=normal_dir,
-                abnormal_dir=None,
+                abnormal_dir=abnormal_dir,  # Bad images for validation/calibration
                 mask_dir=None,
                 augmentations=augmentations,
                 train_batch_size=BATCH_SIZE,
@@ -192,9 +223,10 @@ class TrainingManager:
 
             self._update_task(task_id, progress="Creating PADIM model...")
 
+            # Using wide_resnet50_2 for better feature extraction on high-res images
             model = Padim(
-                backbone="resnet18",
-                layers=["layer1", "layer2", "layer3"],
+                backbone="wide_resnet50_2",
+                layers=["layer2", "layer3"],
                 pre_trained=True,
             )
 
@@ -220,10 +252,11 @@ class TrainingManager:
                 "created_at": task.created_at,
                 "image_folder": task.image_folder,
                 "config": {
-                    "backbone": "resnet18",
-                    "layers": ["layer1", "layer2", "layer3"],
+                    "backbone": "wide_resnet50_2",
+                    "layers": ["layer2", "layer3"],
                     "image_size": IMAGE_SIZE,
-                    "batch_size": BATCH_SIZE
+                    "batch_size": BATCH_SIZE,
+                    "calibrated": abnormal_dir is not None
                 }
             }
 

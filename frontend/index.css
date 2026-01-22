@@ -1,6 +1,6 @@
 :root {
     --bg-gradient: linear-gradient(135deg, #050505, #2b0a3d);
-    --card-bg: rgba(255, 255, 255, 0.08);
+    --card-bg: rgba(0, 0, 0, 0.89);
     --border: rgba(255, 255, 255, 0.15);
     --accent: #a855f7;
     --accent-hover: #9333ea;

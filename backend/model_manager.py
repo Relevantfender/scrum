@@ -8,19 +8,18 @@ from pathlib import Path
 from collections import OrderedDict
 from typing import List, Optional
 from PIL import Image
-from torchvision.transforms.v2 import Compose, Resize, ToTensor, Normalize
+from torchvision.transforms.v2 import Compose, ToImage, ToDtype
 from anomalib.models import Padim
 
 MODELS_ROOT = Path(__file__).parent.parent / "trained_model"
 MAX_CACHED_MODELS = 3
 DEVICE = "cpu"
-ANOMALY_THRESHOLD = 0.5
+ANOMALY_THRESHOLD = 0.6
 
-# Preprocessing transforms (256x256, ImageNet normalization)
-preprocess = Compose([
-    Resize((256, 256)),
-    ToTensor(),
-    Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+# Convert PIL to tensor - model handles resize/normalize internally
+to_tensor = Compose([
+    ToImage(),
+    ToDtype(torch.float32, scale=True)
 ])
 
 
@@ -128,9 +127,8 @@ class ModelManager:
 
         # Evict least recently used if cache is full
         while len(self._cache) >= self.max_cache_size:
-            evicted_name, evicted_model = self._cache.popitem(last=False)
+            evicted_name, _ = self._cache.popitem(last=False)
             print(f"Evicting model '{evicted_name}' from cache")
-            del evicted_model
 
         # Add to cache
         self._cache[model_name] = model
@@ -155,13 +153,13 @@ class ModelManager:
                 # Convert to RGB
                 img = img.convert("RGB")
 
-                # Preprocess image
-                tensor = preprocess(img).unsqueeze(0).to(DEVICE)
+                # Convert PIL to tensor - model handles resize/normalize internally
+                tensor = to_tensor(img).unsqueeze(0).to(DEVICE)
 
                 # Run inference
                 output = model(tensor)
 
-                # Extract anomaly score (handle multiple anomalib output formats)
+                # Extract anomaly score
                 if hasattr(output, "pred_score"):
                     score = output.pred_score.item()
                 elif isinstance(output, dict) and "pred_score" in output:

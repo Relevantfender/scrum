@@ -100,15 +100,16 @@ curl -X POST http://localhost:8000/validate \
 ## Key Configuration
 
 ### Model Parameters
-- **Model**: PADIM with ResNet18 backbone
-- **Layers**: layer1, layer2, layer3
-- **Image Size**: 256x256
+- **Model**: PADIM with WideResNet50 backbone (optimized for high-res industrial images)
+- **Layers**: layer2, layer3 (mid-to-high level features)
+- **Image Size**: 512x512 (increased from 256 for better detail preservation)
 - **Normalization**: ImageNet (mean=[0.485,0.456,0.406], std=[0.229,0.224,0.225])
 
 ### Inference Parameters
 - **Anomaly Threshold**: 0.5 (configurable in `backend/model_manager.py`)
 - **Device**: CPU (configurable in `backend/model_manager.py`)
 - **Max Cached Models**: 3 (LRU eviction)
+- **Batch Size**: 8 (reduced due to larger images and backbone)
 
 ## Code Style
 
